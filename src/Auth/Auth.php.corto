@@ -1,0 +1,61 @@
+<?php
+namespace Auth;
+
+use Models\User;
+use Database\Connection;
+
+class Auth {
+    private $user;
+    private $db;
+    
+    public function __construct(Connection $db) {
+        $this->db = $db;
+        $this->initSession();
+        $this->loadUserFromSession();
+    }
+    
+    private function initSession() {
+        if (session_status() === PHP_SESSION_NONE) session_start();
+    }
+    
+    public function attempt($credentials, $remember = false) {
+        $email = $credentials['email'] ?? '';
+        $password = $credentials['password'] ?? '';
+        
+        $user = User::where('email', $email)->where('is_active', true)->first();
+        
+        if ($user && password_verify($password, $user->password)) {
+            $this->login($user, $remember);
+            return true;
+        }
+        return false;
+    }
+    
+    public function login(User $user, $remember = false) {
+        $_SESSION['user_id'] = $user->id;
+        $_SESSION['user_authenticated'] = true;
+        $this->user = $user;
+        return true;
+    }
+    
+    public function logout() {
+        session_unset();
+        session_destroy();
+        $this->user = null;
+    }
+    
+    public function user() { return $this->user; }
+    public function check() { return !is_null($this->user); }
+    public function guest() { return !$this->check(); }
+    public function id() { return $this->user ? $this->user->id : null; }
+    
+    private function loadUserFromSession() {
+        if (isset($_SESSION['user_authenticated']) && $_SESSION['user_authenticated']) {
+            $userId = $_SESSION['user_id'] ?? null;
+            if ($userId) {
+                $this->user = User::find($userId);
+                if (!$this->user) $this->logout();
+            }
+        }
+    }
+}

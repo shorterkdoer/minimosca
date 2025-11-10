@@ -1,0 +1,64 @@
+#!/usr/bin/env php
+<?php
+
+// Verificar que el autoloader existe
+if (!file_exists(__DIR__ . '/vendor/autoload.php')) {
+    echo "Error: El autoloader de Composer no existe.\n";
+    echo "Por favor ejecuta: composer install\n";
+    exit(1);
+}
+
+require_once __DIR__ . '/vendor/autoload.php';
+
+use Database\Connection;
+use Database\MigrationManager;
+
+try {
+    // Cargar configuración
+    $config = require __DIR__ . '/config/database.php';
+    
+    // Crear conexión
+    $connection = new Connection($config['default']);
+    $migrationsPath = __DIR__ . '/storage/migrations';
+    
+    // Crear manager
+    $manager = new MigrationManager($connection, $migrationsPath);
+    $command = $argv[1] ?? 'help';
+    
+    switch ($command) {
+        case 'migrate':
+            echo "Iniciando migraciones...\n";
+            $manager->migrate();
+            break;
+            
+        case 'create':
+            $name = $argv[2] ?? null;
+            if ($name) {
+                $manager->create($name);
+            } else {
+                echo "Uso: php migrate.php create <nombre_migracion>\n";
+            }
+            break;
+            
+        case 'status':
+            echo "Estado de migraciones:\n";
+            $manager->status();
+            break;
+            
+        default:
+            echo "Comandos disponibles:\n";
+            echo "  migrate        - Ejecutar migraciones pendientes\n";
+            echo "  create <name>  - Crear nueva migración\n";
+            echo "  status         - Ver estado de migraciones\n";
+            break;
+    }
+    
+} catch (PDOException $e) {
+    echo "Error de base de datos: " . $e->getMessage() . "\n";
+    echo "Verifica la configuración en config/database.php\n";
+    exit(1);
+} catch (Exception $e) {
+    echo "Error: " . $e->getMessage() . "\n";
+    echo "Trace: " . $e->getTraceAsString() . "\n";
+    exit(1);
+}

@@ -1,0 +1,23 @@
+{
+    "name": "minimosca-framework/mvc",
+    "description": "Framework PHP ligero multi-tenant con CRUD automático",
+    "type": "project",
+    "require": {
+        "php": ">=8.0",
+        "league/plates": "^3.5"
+    },
+    "autoload": {
+        "psr-4": {
+            "Core\\": "src/Core/",
+            "Http\\": "src/Http/",
+            "Database\\": "src/Database/",
+            "Models\\": "src/Models/",
+            "Controllers\\": "src/Controllers/",
+            "Middlewares\\": "src/Middlewares/",
+            "Auth\\": "src/Auth/",
+            "Traits\\": "src/Traits/"
+        }
+    }
+}
+
+

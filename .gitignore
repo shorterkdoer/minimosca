@@ -1,0 +1,49 @@
+# Dependencias
+/vendor/
+/node_modules/
+
+# Configuración de entorno
+/.env
+/.env.local
+/.env.production
+/config/database.php
+
+# Logs
+/storage/logs/*.log
+/storage/framework/cache/
+/storage/framework/sessions/
+/storage/framework/views/
+
+# Cache y archivos temporales
+*.tmp
+*.temp
+.cache/
+
+# Sistema
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Backup de base de datos
+*.sql
+*.dump
+
+# Archivos de usuario
+/uploads/
+/backups/
+
+# Composer
+/composer.lock
+/composer.phar
+
+# Apache (en producción)
+/.htaccess
+/public/.htaccess
+
+# SSL certificates (NO subir nunca)
+*.crt
+*.key
+*.pem

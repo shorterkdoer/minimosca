@@ -1,0 +1,124 @@
+<?php
+namespace Database;
+
+class MigrationManager {
+    private $connection;
+    private $migrationsPath;
+    private $migrationsTable = 'migrations';
+
+    public function __construct(Connection $connection, $migrationsPath) {
+        $this->connection = $connection;
+        $this->migrationsPath = $migrationsPath;
+        $this->ensureMigrationsTable();
+    }
+
+    private function ensureMigrationsTable() {
+        $sql = "CREATE TABLE IF NOT EXISTS `{$this->migrationsTable}` (
+            `id` INT AUTO_INCREMENT PRIMARY KEY,
+            `migration` VARCHAR(255) NOT NULL,
+            `batch` INT NOT NULL,
+            `created_at` TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+        ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci";
+        $this->connection->execute($sql);
+    }
+
+    public function migrate() {
+        $executedMigrations = $this->getExecutedMigrations();
+        $migrationFiles = $this->getMigrationFiles();
+        $pendingMigrations = array_diff($migrationFiles, $executedMigrations);
+        
+        if (empty($pendingMigrations)) {
+            echo "No hay migraciones pendientes.\n";
+            return;
+        }
+
+        $batch = $this->getNextBatchNumber();
+        foreach ($pendingMigrations as $migration) {
+            $this->runMigration($migration, $batch);
+        }
+        echo "Migraciones completadas.\n";
+    }
+
+    public function create($name) {
+        $timestamp = date('Y_m_d_His');
+        $filename = "{$timestamp}_{$name}.php";
+        $filepath = $this->migrationsPath . '/' . $filename;
+        
+        $template = $this->getMigrationTemplate($name);
+        file_put_contents($filepath, $template);
+        
+        echo "Migración creada: {$filename}\n";
+        return $filename;
+    }
+
+    private function runMigration($migrationName, $batch) {
+        $filePath = $this->migrationsPath . '/' . $migrationName;
+        
+        if (!file_exists($filePath)) {
+            throw new \Exception("Archivo de migración no encontrado: {$filePath}");
+        }
+        
+        require_once $filePath;
+        $className = $this->getClassNameFromFile($filePath);
+        
+        if (!class_exists($className)) {
+            throw new \Exception("Clase de migración no encontrada: {$className} en {$migrationName}");
+        }
+        
+        $migration = new $className($this->connection);
+        
+        echo "Ejecutando migración: {$migrationName}\n";
+        
+        try {
+            $this->connection->beginTransaction();
+            $migration->up();
+            $this->recordMigration($migrationName, $batch);
+            $this->connection->commit();
+            echo "✓ {$migrationName} completada\n";
+        } catch (\Exception $e) {
+            $this->connection->rollBack();
+            echo "✗ Error en {$migrationName}: " . $e->getMessage() . "\n";
+            throw $e;
+        }
+    }
+
+    private function getClassNameFromFile($filePath) {
+        // Leer el contenido del archivo para encontrar el nombre de la clase
+        $content = file_get_contents($filePath);
+        
+        // Buscar la declaración de clase
+        if (preg_match('/class\s+([a-zA-Z_][a-zA-Z0-9_]*)\s+extends\s+Migration/i', $content, $matches)) {
+            return $matches[1];
+        }
+        
+        // Fallback: generar nombre basado en el archivo
+        $filename = basename($filePath, '.php');
+        return 'Migration_' . $filename;
+    }
+
+    private function getExecutedMigrations() {
+        $sql = "SELECT migration FROM {$this->migrationsTable} ORDER BY id";
+        $result = $this->connection->query($sql);
+        return array_column($result, 'migration');
+    }
+
+    private function getMigrationFiles() {
+        $files = glob($this->migrationsPath . '/*.php');
+        return array_map('basename', $files);
+    }
+
+    private function getNextBatchNumber() {
+        $sql = "SELECT MAX(batch) as max_batch FROM {$this->migrationsTable}";
+        $result = $this->connection->query($sql);
+        return ($result[0]['max_batch'] ?? 0) + 1;
+    }
+
+    private function recordMigration($migration, $batch) {
+        $sql = "INSERT INTO {$this->migrationsTable} (migration, batch) VALUES (?, ?)";
+        $this->connection->execute($sql, [$migration, $batch]);
+    }
+
+    public function getMigrationsPath() {
+        return $this->migrationsPath;
+    }
+}
