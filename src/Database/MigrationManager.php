@@ -125,7 +125,7 @@ class MigrationManager {
             throw $e;
         }
     }
-
+ 
     private function getMigrationTemplate($name) {
         $className = 'Migration_' . str_replace(' ', '_', ucwords(str_replace('_', ' ', $name)));
         
