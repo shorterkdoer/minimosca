@@ -5,6 +5,7 @@ require_once __DIR__ . '/vendor/autoload.php';
 use Core\CRUDGenerator;
 use Database\Connection;
 use Database\MigrationManager;
+use Core\MasterDetailGenerator;
 
 $config = require __DIR__ . '/config/database.php';
 $connection = new Connection($config['default']);
