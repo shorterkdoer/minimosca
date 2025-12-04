@@ -30,6 +30,12 @@ class Response {
     public function redirect($url, $statusCode = 302) {
         $this->setStatusCode($statusCode);
         $this->setHeader('Location', $url);
+        
+        // Asegurar que la sesión se guarde antes del redirect
+        if (session_status() === PHP_SESSION_ACTIVE) {
+            session_write_close();
+        }
+        
         return $this;
     }
 
@@ -39,5 +45,10 @@ class Response {
             header("$name: $value");
         }
         echo $this->content;
+        
+        // Si es un redirect, terminar la ejecución inmediatamente
+        if (isset($this->headers['Location'])) {
+            exit;
+        }
     }
 }

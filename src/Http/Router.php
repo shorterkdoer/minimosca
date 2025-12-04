@@ -8,6 +8,8 @@ class Router {
     private $middlewares = [];
     private $groupMiddleware = [];
     private $groupPrefix = '';
+    private $namedRoutes = [];
+    private $lastRoute = null;
 
     public function get($path, $handler) {
         return $this->addRoute('GET', $path, $handler);
@@ -57,14 +59,46 @@ class Router {
         $fullPath = $this->groupPrefix . $path;
 
         foreach ($methods as $method) {
-            $this->routes[] = [
+            $route = [
                 'method' => $method,
                 'path' => $fullPath,
                 'handler' => $handler,
-                'middleware' => $this->groupMiddleware
+                'middleware' => $this->groupMiddleware,
+                'name' => null
             ];
+            $this->routes[] = $route;
+            $this->lastRoute = count($this->routes) - 1;
         }
         return $this;
+    }
+
+    public function name($name) {
+        if ($this->lastRoute !== null) {
+            $this->routes[$this->lastRoute]['name'] = $name;
+            $this->namedRoutes[$name] = $this->lastRoute;
+        }
+        return $this;
+    }
+
+    public function getRouteByName($name) {
+        if (isset($this->namedRoutes[$name])) {
+            return $this->routes[$this->namedRoutes[$name]];
+        }
+        return null;
+    }
+
+    public function route($name, $params = []) {
+        $route = $this->getRouteByName($name);
+        if (!$route) {
+            return '#';
+        }
+        
+        $path = $route['path'];
+        foreach ($params as $key => $value) {
+            $path = str_replace('{' . $key . '}', $value, $path);
+        }
+        
+        return $path;
     }
 
     public function middleware($middleware) {
@@ -152,13 +186,54 @@ class Router {
             $controller = "Controllers\\" . $controller;
             
             if (class_exists($controller)) {
-                $controllerInstance = new $controller();
+                $controllerInstance = $this->resolveController($controller);
                 if (method_exists($controllerInstance, $method)) {
                     return $controllerInstance->$method($request, $response);
                 }
             }
         }
         throw new \Exception("Handler no válido");
+    }
+
+    private function resolveController($controller) {
+        // Intentar resolver dependencias del constructor
+        $reflector = new \ReflectionClass($controller);
+        $constructor = $reflector->getConstructor();
+        
+        if (!$constructor) {
+            return new $controller();
+        }
+        
+        $parameters = $constructor->getParameters();
+        $dependencies = [];
+        
+        foreach ($parameters as $parameter) {
+            $type = $parameter->getType();
+            
+            if (!$type || $type->isBuiltin()) {
+                // Si no tiene tipo o es un tipo primitivo, usar null
+                $dependencies[] = null;
+                continue;
+            }
+            
+            $className = $type->getName();
+            
+            // Resolver dependencias conocidas
+            if ($className === 'Auth\\Auth') {
+                $dependencies[] = \Core\App::getInstance()->make('auth');
+            } elseif ($className === 'Database\\Connection') {
+                $dependencies[] = \Core\App::getInstance()->make('db');
+            } else {
+                // Intentar instanciar la clase
+                try {
+                    $dependencies[] = new $className();
+                } catch (\Exception $e) {
+                    $dependencies[] = null;
+                }
+            }
+        }
+        
+        return $reflector->newInstanceArgs($dependencies);
     }
 
     private function notFound($response) {

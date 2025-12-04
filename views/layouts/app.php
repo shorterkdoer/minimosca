@@ -12,13 +12,13 @@
         <a href="/">Inicio</a> | 
         <a href="/dashboard">Dashboard</a> | 
         <a href="/admin/dashboard">Admin</a> |
-        <?php if (auth()->check()): ?>
+        <?php if (isset($_SESSION['user_id'])): ?>
             <a href="/logout">Cerrar Sesión</a>
         <?php else: ?>
             <a href="/login">Login</a>
         <?php endif; ?>
     </div>
     
-    <?=$this->section('content')?>
+    <?=$this->section('main')?>
 </body>
 </html>

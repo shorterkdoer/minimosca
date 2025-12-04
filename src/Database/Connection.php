@@ -33,10 +33,18 @@ class Connection {
     }
     
     public function commit() {
-        return $this->pdo->commit();
+        // Check if there's an active transaction before committing
+        if ($this->pdo->inTransaction()) {
+            return $this->pdo->commit();
+        }
+        return false;
     }
     
     public function rollBack() {
-        return $this->pdo->rollBack();
+        // Check if there's an active transaction before rolling back
+        if ($this->pdo->inTransaction()) {
+            return $this->pdo->rollBack();
+        }
+        return false;
     }
 }

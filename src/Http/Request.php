@@ -14,7 +14,7 @@ class Request {
         $this->uri = $uri ?: parse_url($_SERVER['REQUEST_URI'], PHP_URL_PATH);
         $this->query = $_GET;
         $this->post = $_POST;
-        $this->headers = getallheaders();
+        $this->headers = $this->getAllHeaders();
     }
 
     public function getMethod() { return $this->method; }
@@ -52,5 +52,36 @@ class Request {
             return json_decode(file_get_contents('php://input'), true);
         }
         return [];
+    }
+
+    public function header($key, $default = null) {
+        return $this->headers[$key] ?? $default;
+    }
+
+    /**
+     * Get all HTTP headers (compatible with CLI and web environments)
+     */
+    private function getAllHeaders() {
+        // Try to use getallheaders() if available (Apache/Nginx)
+        if (function_exists('getallheaders')) {
+            $headers = \getallheaders();
+            if ($headers !== false) {
+                return $headers;
+            }
+        }
+        
+        // Fallback: Parse headers from $_SERVER
+        $headers = [];
+        foreach ($_SERVER as $key => $value) {
+            if (strpos($key, 'HTTP_') === 0) {
+                $headerKey = str_replace(' ', '-', ucwords(strtolower(str_replace('_', ' ', substr($key, 5)))));
+                $headers[$headerKey] = $value;
+            } elseif (in_array($key, ['CONTENT_TYPE', 'CONTENT_LENGTH'])) {
+                $headerKey = str_replace(' ', '-', ucwords(strtolower(str_replace('_', ' ', $key))));
+                $headers[$headerKey] = $value;
+            }
+        }
+        
+        return $headers;
     }
 }

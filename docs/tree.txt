@@ -1,0 +1,96 @@
+.
+├── apps
+│   ├── admin
+│   ├── tenant1
+│   └── tenant2
+├── composer.json
+├── composer.lock
+├── config
+│   ├── app.php
+│   ├── crud
+│   └── database.php
+├── console.php
+├── migrate.php
+├── migrate.php.old
+├── public
+│   ├── assets
+│   └── index.php
+├── README.md
+├── routes.php
+├── scripts
+│   ├── setup-apache-ubuntu.sh
+│   └── setup-database.sh
+├── src
+│   ├── Auth
+│   │   ├── Auth.php
+│   │   ├── Auth.php.anterior
+│   │   └── Auth.php.corto
+│   ├── Controllers
+│   │   ├── AdminController.php
+│   │   └── AuthController.php
+│   ├── Core
+│   │   ├── App.php
+│   │   ├── CRUDGenerator.php
+│   │   ├── FormHelper.php
+│   │   ├── MasterDetailGenerator.php
+│   │   ├── TenancyManager.php
+│   │   └── View.php
+│   ├── Database
+│   │   ├── Connection.php
+│   │   ├── ForeignKeyBuilder.php
+│   │   ├── MigrationManager.php
+│   │   ├── Migration.php
+│   │   └── TableBuilder.php
+│   ├── Http
+│   │   ├── Request.php
+│   │   ├── Response.php
+│   │   └── Router.php
+│   ├── Middlewares
+│   │   ├── AuthMiddleware.php
+│   │   ├── MiddlewareInterface.php
+│   │   └── PermissionMiddleware.php
+│   └── Models
+│       ├── Activity.php
+│       ├── BaseModel.php
+│       ├── ProfileActivity.php
+│       ├── Profile.php
+│       ├── Tenant.php
+│       ├── User.php
+│       └── UserProfile.php
+├── storage
+│   ├── cache
+│   ├── logs
+│   └── migrations
+│       ├── 20250101_000000_create_initial_tables.php
+│       ├── 20250102_000000_create_users_table.php.old
+│       └── 20250103_000000_seed_initial_data.php
+├── tree.txt
+├── vendor
+│   ├── autoload.php
+│   ├── composer
+│   │   ├── autoload_classmap.php
+│   │   ├── autoload_namespaces.php
+│   │   ├── autoload_psr4.php
+│   │   ├── autoload_real.php
+│   │   ├── autoload_static.php
+│   │   ├── ClassLoader.php
+│   │   ├── installed.json
+│   │   ├── installed.php
+│   │   ├── InstalledVersions.php
+│   │   ├── LICENSE
+│   │   └── platform_check.php
+│   └── league
+│       └── plates
+└── views
+    ├── admin
+    │   ├── dashboard.php
+    │   ├── layout.php
+    │   └── tenants
+    ├── auth
+    │   ├── login.php
+    │   └── select-tenant.php
+    └── layouts
+        ├── app.php
+        └── auth.php
+
+31 directories, 63 files

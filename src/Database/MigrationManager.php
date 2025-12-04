@@ -40,13 +40,18 @@ class MigrationManager {
         $batch = $this->getNextBatchNumber();
         
         foreach ($pendingMigrations as $migration) {
+            echo "Migración: " . $migration . "\n";
+        }
+
+        foreach ($pendingMigrations as $migration) {
             $this->runMigration($migration, $batch);
         }
+
         
         echo "Migraciones completadas.\n";
     }
 
-    public function rollback($steps = 1) {
+    public function rollback(int $steps = 1) {
         $batch = $this->getLastBatchNumber();
         $targetBatch = max(0, $batch - $steps);
         

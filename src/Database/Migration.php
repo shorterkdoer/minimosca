@@ -17,6 +17,11 @@ abstract class Migration {
         $table = new TableBuilder($tableName);
         $blueprint($table);
         $sql = $table->buildCreateSql();
+        echo "\n";
+        echo "\n";
+        echo $sql . "\n"; // Línea añadida para depuración
+        echo "\n";
+        echo "\n";
         $this->connection->execute($sql);
     }
     

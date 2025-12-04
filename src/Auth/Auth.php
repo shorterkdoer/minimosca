@@ -42,6 +42,9 @@ class Auth {
     }
     
     public function login(User $user, $remember = false) {
+        // Regenerar ID de sesión por seguridad
+        session_regenerate_id(true);
+        
         $_SESSION['user_id'] = $user->id;
         $_SESSION['user_authenticated'] = true;
         $_SESSION['login_time'] = time();
@@ -60,6 +63,12 @@ class Auth {
         
         // Registrar login
         $this->logLogin($user);
+        
+        // Forzar escritura de sesión antes de cualquier redirect
+        session_write_close();
+        
+        // Reiniciar sesión para que esté disponible después del redirect
+        $this->initSession();
     }
     
     public function logout() {
@@ -183,14 +192,22 @@ class Auth {
         }
         
         $tenantId = $tenantId ?? $this->user->getCurrentTenantId();
-        
+        /*
         foreach ($this->user->profiles as $profile) {
             if ($profile->name === $profileName && $profile->tenant_id == $tenantId) {
                 return true;
             }
         }
-        
         return false;
+        */
+        return $this->user->userProfiles()
+                ->whereHas('profile', function($query) use ($profileName) {
+                    $query->where('name', $profileName);
+                })
+                ->where('tenant_id', $tenantId)
+                ->where('is_active', true)
+                ->exists();
+        
     }
     
     /**
